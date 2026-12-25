@@ -156,6 +156,17 @@ public static class Media
         }
     }
 
+    /// <summary>產生把畫面統一成指定影片色彩規格的濾鏡。</summary>
+    public static string ColorFilter(string path)
+    {
+        var json = Probe("-select_streams", "v:0", "-show_entries", "stream=color_range,color_space,color_primaries,color_transfer", "-of", "json", path);
+        using var doc = JsonDocument.Parse(json ?? throw new FFmpegException("無法讀取片段的色彩資訊。"));
+        var stream = doc.RootElement.GetProperty("streams")[0];
+        string Tag(string name) => stream.TryGetProperty(name, out var value) ? value.GetString()! : "unknown";
+        var range = Tag("color_range") == "pc" ? "pc" : "tv";
+        return $"scale=out_range={range},setparams=range={range}:colorspace={Tag("color_space")}:color_primaries={Tag("color_primaries")}:color_trc={Tag("color_transfer")}";
+    }
+
     public static bool HasAudio(string path) =>
         !string.IsNullOrEmpty(Probe("-select_streams", "a:0", "-show_entries", "stream=codec_type", "-of", "csv=p=0", path));
 

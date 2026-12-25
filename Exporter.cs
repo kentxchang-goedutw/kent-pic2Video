@@ -78,7 +78,7 @@ public static class Exporter
                 report => BuildSegmentAsync(job, items[index], lengths[index], index, pan, work, report, ct)).ConfigureAwait(false);
         }
         await Stage(useTransition ? "合成轉場效果…" : "串接所有影片片段…", total, useTransition ? 1 : copyWeight,
-            report => useTransition ? CrossfadeAsync(job.Transition!, lengths, work, report, ct) : ConcatAsync(items.Count, work, ct)).ConfigureAwait(false);
+            report => useTransition ? CrossfadeAsync(job.Transition!, lengths, work, report, ct) : ConcatAsync(Enumerable.Range(0, items.Count).Select(n => $"segment_{n}.mp4"), work, ct, "-c", "copy")).ConfigureAwait(false);
         if (job.Music.Count > 0)
             await Stage("處理背景音樂…", total, copyWeight, _ => BuildMusicAsync(job.Music, work, ct)).ConfigureAwait(false);
         await Stage("輸出最終影片…", total, copyWeight, report => MixAsync(job, work, output, report, ct)).ConfigureAwait(false);
@@ -102,14 +102,14 @@ public static class Exporter
         return Media.FFmpegAsync("輸出最終影片", args, work, ct, report);
     }
 
-    /// <summary>片段實際長度。轉場會重疊 1 秒，因此影片除了最後一段都多留 1 秒。</summary>
+    /// <summary>片段實際長度。轉場會重疊 1 秒，因此影片至少 1 秒，且除了最後一段都多留 1 秒。</summary>
     static double SegmentLength(ExportItem item, bool useTransition, bool isLast)
     {
         var length = item.Duration;
         if (item.IsVideo)
         {
             length = item.TrimEnd - item.TrimStart;
-            if (useTransition) length = isLast ? Math.Max(length, 1) : length + 1;
+            if (useTransition) length = Math.Max(length, 1) + (isLast ? 0 : 1);
         }
         return Math.Max(1, Math.Round(length * Fps)) / Fps;
     }
@@ -178,35 +178,47 @@ public static class Exporter
              + $",crop='min({w},ceil(iw/{zoom}))':'min({h},ceil(ih/{zoom}))':0:0";
     }
 
-    static Task CrossfadeAsync(string effect, double[] lengths, string work, Action<double> report, CancellationToken ct)
+    /// <summary>
+    /// 分批合成轉場：每批只處理一個片段，以及它與下一段重疊的 1 秒，最後再串接，記憶體用量才不會隨素材數量增加。
+    /// 各批的聲音先存成無壓縮格式，接點才不會有空隙。
+    /// </summary>
+    static async Task CrossfadeAsync(string effect, double[] lengths, string work, Action<double> report, CancellationToken ct)
     {
-        var args = new List<string>();
-        var filter = new List<string>();
+        var color = Media.ColorFilter(Path.Combine(work, "segment_0.mp4")); // 各批色彩規格一致才能串接
+        var parts = new List<string>();
+        var done = 0.0;
         for (var i = 0; i < lengths.Length; i++)
         {
-            args.AddRange(["-i", $"segment_{i}.mp4"]);
-            filter.Add($"[{i}:v]settb=AVTB,setpts=PTS-STARTPTS,fps={Fps},format=yuv420p[v{i}]");
-            filter.Add($"[{i}:a]asetpts=PTS-STARTPTS[a{i}]");
+            var isLast = i == lengths.Length - 1;
+            var skip = i == 0 ? 0 : 1; // 開頭 1 秒已在上一批的轉場中輸出
+            var length = lengths[i] - skip;
+            if (length < 0.5 / Fps) continue; // 最後一段只有 1 秒時，已全部在轉場中
+
+            string Trim(int input, double start, double end, string label) =>
+                $"[{input}:v]trim=start_frame={Math.Round(start * Fps)}:end_frame={Math.Round(end * Fps)},settb=AVTB,setpts=PTS-STARTPTS,fps={Fps},{color},format=yuv420p[v{label}];"
+                + $"[{input}:a]apad,atrim=start={Media.Num(start)}:end={Media.Num(end)},asetpts=PTS-STARTPTS[a{label}]";
+
+            string[] inputs = ["-i", $"segment_{i}.mp4"];
+            var filter = Trim(0, skip, lengths[i], isLast ? "" : "0");
+            if (!isLast)
+            {
+                inputs = [.. inputs, "-t", "1", "-i", $"segment_{i + 1}.mp4"];
+                filter += $";{Trim(1, 0, 1, "1")};[v0][v1]xfade=transition={effect}:duration=1:offset={Media.Num(length - 1)}[v];[a0][a1]acrossfade=d=1[a]";
+            }
+            var before = done;
+            await Media.FFmpegAsync($"合成第 {i + 1} 段轉場", [.. inputs, "-filter_complex", filter, "-map", "[v]", "-map", "[a]",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", $"part_{i}.mov"], work, ct, processed => report(before + processed)).ConfigureAwait(false);
+            parts.Add($"part_{i}.mov");
+            done += length;
         }
-        string v = "v0", a = "a0";
-        var total = lengths[0];
-        for (var i = 1; i < lengths.Length; i++)
-        {
-            filter.Add($"[{v}][v{i}]xfade=transition={effect}:duration=1:offset={Media.Num(total - 1)}[vout{i}]");
-            filter.Add($"[{a}][a{i}]acrossfade=d=1[aout{i}]");
-            (v, a) = ($"vout{i}", $"aout{i}");
-            total += lengths[i] - 1;
-        }
-        args.AddRange(["-filter_complex", string.Join(';', filter), "-map", $"[{v}]", "-map", $"[{a}]",
-            "-c:v", "libx264", "-c:a", "aac", "-shortest", "combined.mp4"]);
-        return Media.FFmpegAsync("合成轉場影片", args, work, ct, report);
+        await ConcatAsync(parts, work, ct, "-c:v", "copy", "-c:a", "aac").ConfigureAwait(false);
     }
 
-    static Task ConcatAsync(int count, string work, CancellationToken ct)
+    static Task ConcatAsync(IEnumerable<string> files, string work, CancellationToken ct, params string[] codec)
     {
-        File.WriteAllLines(Path.Combine(work, "segments.txt"), Enumerable.Range(0, count).Select(i => $"file 'segment_{i}.mp4'"));
+        File.WriteAllLines(Path.Combine(work, "segments.txt"), files.Select(f => $"file '{f}'"));
         return Media.FFmpegAsync("串接所有影片片段",
-            ["-f", "concat", "-safe", "0", "-i", "segments.txt", "-c", "copy", "combined.mp4"], work, ct);
+            ["-f", "concat", "-safe", "0", "-i", "segments.txt", .. codec, "combined.mp4"], work, ct);
     }
 
     static Task BuildMusicAsync(List<ExportMusic> music, string work, CancellationToken ct)

@@ -4,7 +4,7 @@ namespace Pic2Video;
 
 public partial class App : Application
 {
-    public const string Title = "多功能圖片影音製作器-影像、音樂與轉場自由搭配V7 (Made by 阿剛老師)";
+    public const string Title = "多功能圖片影音製作器-影像、音樂與轉場自由搭配V7.1 (Made by 阿剛老師)";
 
     protected override async void OnStartup(StartupEventArgs e)
     {
