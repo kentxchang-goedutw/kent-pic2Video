@@ -1,0 +1,13 @@
+<Window x:Class="Pic2Video.MessageDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource MacaronWindow}" Icon="Assets/app.ico" SizeToContent="WidthAndHeight"
+        MinWidth="360" MaxWidth="680" MaxHeight="560" ShowInTaskbar="False" ResizeMode="NoResize">
+  <DockPanel Margin="20">
+    <DockPanel DockPanel.Dock="Bottom" Margin="0,16,0,0" LastChildFill="False">
+      <StackPanel x:Name="Extra" Orientation="Horizontal"/>
+      <Button x:Name="OkButton" DockPanel.Dock="Right" Content="確定" MinWidth="90" Background="{StaticResource Pink}" IsDefault="True" IsCancel="True" Click="OnOk"/>
+    </DockPanel>
+    <TextBox x:Name="Body" IsReadOnly="True" TextWrapping="Wrap" FontSize="14" Padding="10" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Stretch"/>
+  </DockPanel>
+</Window>

@@ -1,0 +1,5 @@
+bin/
+obj/
+.vs/
+# EXE 超過 GitHub 單檔 100 MB 上限，請放在 Releases
+dist/

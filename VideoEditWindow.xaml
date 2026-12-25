@@ -1,0 +1,83 @@
+<Window x:Class="Pic2Video.VideoEditWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource MacaronWindow}" Icon="Assets/app.ico" Width="900" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False">
+  <Window.Resources>
+    <Style TargetType="TextBox" x:Key="TimeBox" BasedOn="{StaticResource {x:Type TextBox}}">
+      <Setter Property="Width" Value="84"/>
+      <Setter Property="Height" Value="30"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="ToolTip" Value="可直接輸入時間（格式：mm:ss.t），按 Enter 套用"/>
+      <EventSetter Event="LostKeyboardFocus" Handler="OnTimeLostFocus"/>
+      <EventSetter Event="KeyDown" Handler="OnTimeKeyDown"/>
+    </Style>
+  </Window.Resources>
+  <StackPanel Margin="18,14,18,18">
+    <DockPanel>
+      <Border Width="560" Height="315" CornerRadius="12" Background="#3B2F42">
+        <Grid>
+          <TextBlock x:Name="FrameText" Text="載入畫面中…" Foreground="#F3EEFB" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          <Image x:Name="Frame" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+        </Grid>
+      </Border>
+      <DockPanel Margin="18,0,0,0">
+        <Button DockPanel.Dock="Bottom" Content="▶ 播放預覽" Background="{StaticResource Pink}" Padding="14,11" FontSize="14" Click="OnPlay"/>
+        <StackPanel>
+          <TextBlock x:Name="PreviewText" FontSize="20" FontWeight="Bold"/>
+          <TextBlock x:Name="TotalText" Foreground="{StaticResource Muted}" Margin="0,4,0,14" FontSize="14"/>
+          <TextBlock TextWrapping="Wrap" LineHeight="22" Foreground="{StaticResource Muted}" Text="拖曳下方「預覽位置」滑桿，可即時查看該時間點畫面。"/>
+          <TextBlock TextWrapping="Wrap" LineHeight="22" Margin="0,10" Foreground="{StaticResource Muted}" Text="「播放預覽」會開啟帶有時間軸的播放視窗，可直接把播放位置設為起點或終點。"/>
+          <TextBlock TextWrapping="Wrap" LineHeight="22" Foreground="{StaticResource Muted}" Text="「← 設為預覽位置」可快速把目前預覽畫面設為起點、終點或分割點。"/>
+        </StackPanel>
+      </DockPanel>
+    </DockPanel>
+
+    <Border Style="{StaticResource CardBorder}" Margin="0,12,0,0" Padding="14,10">
+      <DockPanel>
+        <TextBlock Style="{StaticResource Label}" Text="預覽位置" FontWeight="Bold" Width="62"/>
+        <TextBox x:Name="SeekBox" DockPanel.Dock="Right" Style="{StaticResource TimeBox}" Margin="10,0,126,0"/>
+        <Slider x:Name="SeekSlider" Background="#B79FE0" AutomationProperties.Name="預覽位置"/>
+      </DockPanel>
+    </Border>
+
+    <Border Style="{StaticResource CardBorder}" Margin="0,10,0,0" Padding="14,10">
+      <StackPanel>
+        <TextBlock Text="設定裁切區間" FontWeight="Bold" Margin="0,0,0,6"/>
+        <DockPanel>
+          <TextBlock Style="{StaticResource Label}" Text="起點" Width="62"/>
+          <Button DockPanel.Dock="Right" Content="← 設為預覽位置" Background="{StaticResource Mint}" Padding="0,6" Width="116" Margin="10,0,0,0" Click="OnStartToPreview"/>
+          <TextBox x:Name="StartBox" DockPanel.Dock="Right" Style="{StaticResource TimeBox}" Margin="10,0,0,0"/>
+          <Slider x:Name="StartSlider" Background="#8CCFB5" AutomationProperties.Name="起點"/>
+        </DockPanel>
+        <DockPanel Margin="0,6,0,0">
+          <TextBlock Style="{StaticResource Label}" Text="終點" Width="62"/>
+          <Button DockPanel.Dock="Right" Content="← 設為預覽位置" Background="{StaticResource Mint}" Padding="0,6" Width="116" Margin="10,0,0,0" Click="OnEndToPreview"/>
+          <TextBox x:Name="EndBox" DockPanel.Dock="Right" Style="{StaticResource TimeBox}" Margin="10,0,0,0"/>
+          <Slider x:Name="EndSlider" Background="#8CCFB5" AutomationProperties.Name="終點"/>
+        </DockPanel>
+      </StackPanel>
+    </Border>
+
+    <Border Style="{StaticResource CardBorder}" Margin="0,10,0,0" Padding="14,10">
+      <StackPanel>
+        <TextBlock Text="分割影片（分成兩段）" FontWeight="Bold" Margin="0,0,0,6"/>
+        <DockPanel>
+          <TextBlock Style="{StaticResource Label}" Text="分割點" Width="62"/>
+          <Button DockPanel.Dock="Right" Content="← 設為預覽位置" Background="{StaticResource Peach}" Padding="0,6" Width="116" Margin="10,0,0,0" Click="OnSplitToPreview"/>
+          <TextBox x:Name="SplitBox" DockPanel.Dock="Right" Style="{StaticResource TimeBox}" Margin="10,0,0,0"/>
+          <Slider x:Name="SplitSlider" Background="#F5AE86" AutomationProperties.Name="分割點"/>
+        </DockPanel>
+        <DockPanel Margin="0,8,0,0">
+          <Button DockPanel.Dock="Right" Content="確認分割（分成兩段）" Background="{StaticResource Peach}" Click="OnSplit"/>
+          <TextBlock Text="按下「確認分割」後，影片將在此時間點被分割成兩段並自動加入清單。" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+        </DockPanel>
+      </StackPanel>
+    </Border>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+      <Button Content="套用裁切設定" Background="{StaticResource PinkDeep}" Foreground="#3D2A45" Padding="20,9" Click="OnApply"/>
+      <Button Content="取消" Padding="20,9" Margin="10,0,0,0" IsCancel="True"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

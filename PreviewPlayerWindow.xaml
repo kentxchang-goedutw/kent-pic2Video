@@ -1,0 +1,22 @@
+<Window x:Class="Pic2Video.PreviewPlayerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource MacaronWindow}" Icon="Assets/app.ico" Width="720" SizeToContent="Height"
+        Topmost="True" WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False">
+  <StackPanel Margin="16,12,16,14">
+    <DockPanel>
+      <TextBlock x:Name="CurrentText" Width="64" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
+      <TextBlock x:Name="TotalText" DockPanel.Dock="Right" Width="64" TextAlignment="Right" VerticalAlignment="Center"/>
+      <Slider x:Name="Timeline" ToolTip="拖曳可跳至指定位置重新播放" AutomationProperties.Name="時間軸"/>
+    </DockPanel>
+    <ProgressBar x:Name="Progress" Height="6" Margin="0,8,0,12"/>
+    <DockPanel LastChildFill="False">
+      <Button x:Name="PlayButton" Content="▶ 播放" Background="{StaticResource Pink}" Click="OnPlay"/>
+      <Button x:Name="PauseButton" Content="暫停" Margin="8,0" Click="OnPause"/>
+      <Button x:Name="StopButton" Content="停止" Click="OnStop"/>
+      <Button Content="← 設為起點" Background="{StaticResource Mint}" Margin="24,0,8,0" Click="OnSetStart"/>
+      <Button Content="設為終點 →" Background="{StaticResource Mint}" Click="OnSetEnd"/>
+      <Button DockPanel.Dock="Right" Content="關閉" Click="OnClose"/>
+    </DockPanel>
+  </StackPanel>
+</Window>

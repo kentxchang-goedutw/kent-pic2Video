@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Pic2Video</AssemblyName>
+    <RootNamespace>Pic2Video</RootNamespace>
+    <Version>7.0.0</Version>
+    <Product>多功能圖片影音製作器</Product>
+    <Company>阿剛老師</Company>
+    <AssemblyTitle>多功能圖片影音製作器 V7</AssemblyTitle>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <SatelliteResourceLanguages>zh-Hant</SatelliteResourceLanguages>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <PayloadZip>$(MSBuildProjectDirectory)\obj\payload.zip</PayloadZip>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico;Assets\app-icon.png" />
+    <PayloadFile Include="payload\**\*" />
+    <EmbeddedResource Include="$(PayloadZip)" LogicalName="payload.zip" />
+  </ItemGroup>
+
+  <!-- 把 ffmpeg、字型與授權檔壓成 payload.zip，嵌入 EXE -->
+  <Target Name="PackPayload" BeforeTargets="BeforeBuild" Inputs="@(PayloadFile)" Outputs="$(PayloadZip)">
+    <ZipDirectory SourceDirectory="$(MSBuildProjectDirectory)\payload" DestinationFile="$(PayloadZip)" Overwrite="true" />
+  </Target>
+</Project>
